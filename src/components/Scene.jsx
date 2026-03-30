@@ -1,10 +1,22 @@
-import { useRef, useMemo } from 'react'
+import { useRef, useMemo, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
+import { 
+  EffectComposer, 
+  Bloom, 
+  Vignette,
+  ChromaticAberration,
+  DepthOfField,
+  Noise,
+  Scanline,
+  Grid
+} from '@react-three/postprocessing'
+import { BlendFunction } from 'postprocessing'
 import * as THREE from 'three'
 import Corridor from './Corridor'
 import RepoStructure from './RepoStructure'
 import CommitParticles from './CommitParticles'
+import StarField from './StarField'
+import VolumetricLights from './VolumetricLights'
 import CameraController from './CameraController'
 import TimeController from './TimeController'
 import useStore from '../store/useStore'
@@ -13,6 +25,7 @@ import { mapDateToPosition } from '../utils/timeMapper'
 function Scene() {
   const { repositories, commits, timelineDuration } = useStore()
   const groupRef = useRef()
+  const { camera } = useThree()
   
   const { minDate, maxDate } = useMemo(() => {
     if (!repositories.length && !commits.length) {
@@ -94,18 +107,45 @@ function Scene() {
       }
     })
   }, [commits, minDate, maxDate, timelineDuration])
+  
+  const chromaticOffset = useMemo(() => new THREE.Vector2(0.002, 0.002), [])
 
   return (
     <>
-      <ambientLight intensity={0.1} />
-      <pointLight position={[0, 10, 10]} intensity={0.5} color="#00f5ff" />
-      <pointLight position={[0, -5, -20]} intensity={0.3} color="#ff00ff" />
+      {/* Atmospheric fog */}
+      <fog attach="fog" args={['#050510', 10, 120]} />
+      
+      {/* Ambient and dramatic lighting */}
+      <ambientLight intensity={0.05} color="#1a1a2e" />
+      <directionalLight 
+        position={[0, 20, 10]} 
+        intensity={0.3} 
+        color="#00f5ff"
+        castShadow
+      />
+      <pointLight position={[0, 10, 10]} intensity={1} color="#00f5ff" distance={50} decay={2} />
+      <pointLight position={[0, -5, -20]} intensity={0.8} color="#ff00ff" distance={40} decay={2} />
+      <pointLight position={[10, 5, -40]} intensity={0.5} color="#0066ff" distance={30} decay={2} />
+      <pointLight position={[-10, -5, -60]} intensity={0.5} color="#8b5cf6" distance={30} decay={2} />
+      
+      {/* Hemisphere light for natural feel */}
+      <hemisphereLight 
+        skyColor="#0a0a1a" 
+        groundColor="#1a0a2e" 
+        intensity={0.2} 
+      />
       
       <CameraController />
       <TimeController />
       
+      {/* Star field background */}
+      <StarField count={3000} />
+      
       <group ref={groupRef}>
         <Corridor length={timelineDuration} />
+        
+        {/* Volumetric light beams */}
+        <VolumetricLights />
         
         {repoStructures.map((repo, index) => (
           <RepoStructure
@@ -118,14 +158,53 @@ function Scene() {
         <CommitParticles commits={commitParticles} />
       </group>
       
-      <EffectComposer>
-        <Bloom
-          intensity={1.5}
-          luminanceThreshold={0.2}
+      {/* Advanced Post-processing */}
+      <EffectComposer multisampling={0}>
+        {/* Cinematic bloom */}
+        <Bloom 
+          intensity={2.5}
+          luminanceThreshold={0.1}
           luminanceSmoothing={0.9}
-          radius={0.8}
+          radius={0.9}
+          mipmapBlur
         />
-        <Vignette darkness={0.5} offset={0.3} />
+        
+        {/* Chromatic aberration for sci-fi look */}
+        <ChromaticAberration
+          blendFunction={BlendFunction.NORMAL}
+          offset={chromaticOffset}
+          radialModulation={true}
+          modulationOffset={0.5}
+        />
+        
+        {/* Depth of field for cinematic focus */}
+        <DepthOfField
+          focusDistance={0}
+          focalLength={0.05}
+          bokehScale={8}
+          height={480}
+        />
+        
+        {/* Film grain for texture */}
+        <Noise
+          premultiply
+          blendFunction={BlendFunction.ADD}
+          opacity={0.15}
+        />
+        
+        {/* Subtle scanlines */}
+        <Scanline
+          blendFunction={BlendFunction.OVERLAY}
+          density={1.5}
+          opacity={0.05}
+        />
+        
+        {/* Vignette for cinematic framing */}
+        <Vignette
+          offset={0.3}
+          darkness={0.7}
+          blendFunction={BlendFunction.NORMAL}
+        />
       </EffectComposer>
     </>
   )
