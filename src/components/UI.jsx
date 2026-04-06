@@ -116,7 +116,7 @@ function UI({ inputUsername, setInputUsername, onSubmit }) {
       </div>
       
       <div className="time-scrubber">
-        <div className="current-time">{Math.floor(2020 + (timelinePosition / timelineDuration) * 10)}</div>
+        <div className="current-time">{getCurrentYear()}</div>
         
         <input
           type="range"
