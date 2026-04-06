@@ -68,7 +68,6 @@ const useStore = create((set, get) => ({
       Shell: '#89e051',
       Dart: '#00B4AB',
       Elixir: '#6e4a7e',
-      Rust: '#dea584',
     }
     return colors[language] || '#808080'
   },
